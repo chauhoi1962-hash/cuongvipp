@@ -1,0 +1,213 @@
+--PHIÊN BẢN RẤT BÁ HAHA
+
+local plr = game.Players.LocalPlayer
+local CoreGui = game:GetService("CoreGui")
+local Run = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+
+local orbit   = false
+local autopick = false
+local hpbar   = false
+local speed   = 25
+local radius  = 15
+local angle   = 0
+local currentPrompt = nil
+
+-- GUI
+local sg = Instance.new("ScreenGui", CoreGui)
+sg.Name = "NPC2_V26_SMALL"
+sg.ResetOnSpawn = false
+
+local frame = Instance.new("Frame", sg)
+frame.Size = UDim2.new(0, 250, 0, 350)
+frame.Position = UDim2.new(0, 10, 0, 120)
+frame.BackgroundColor3 = Color3.fromRGB(12,12,12)
+frame.Active = true
+frame.Draggable = true
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0,14)
+Instance.new("UIStroke", frame).Color = Color3.fromRGB(255,90,0); Instance.new("UIStroke", frame).Thickness = 3
+
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1,0,0,45)
+title.BackgroundColor3 = Color3.fromRGB(255,255,255)
+title.Text = "PEPPA HUB"
+title.TextColor3 = Color3.fromRGB(0,0,0)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 22
+Instance.new("UICorner", title).CornerRadius = UDim.new(0,14)
+
+-- Nút X
+local x = Instance.new("TextButton", frame)
+x.Size = UDim2.new(0,35,0,35)
+x.Position = UDim2.new(1,-40,0,5)
+x.BackgroundColor3 = Color3.fromRGB(220,20,20)
+x.Text = "X"
+x.TextSize = 24
+Instance.new("UICorner", x).CornerRadius = UDim.new(0,10)
+x.MouseButton1Click:Connect(function() sg:Destroy() end)
+
+local function mkBtn(txt,y,color)
+    local b = Instance.new("TextButton", frame)
+    b.Size = UDim2.new(0,210,0,45)
+    b.Position = UDim2.new(0,20,0,y)
+    b.BackgroundColor3 = color
+    b.Text = txt
+    b.TextColor3 = Color3.new(1,1,1)
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 20
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0,10)
+    return b
+end
+
+local orbitBtn = mkBtn("TẮT XOAY NPC2", 60, Color3.fromRGB(200,50,50))
+local pickupBtn  = mkBtn("TẮT AUTO NHẶT", 115, Color3.fromRGB(80,200,120))
+local hpBtn    = mkBtn("TẮT MÁU BOSS", 170, Color3.fromRGB(150,50,50))
+
+-- TextBox speed
+local speedBox = Instance.new("TextBox", frame)
+speedBox.Size = UDim2.new(0,210,0,40)
+speedBox.Position = UDim2.new(0,20,0,225)
+speedBox.BackgroundColor3 = Color3.fromRGB(40,40,40)
+speedBox.Text = "25"
+speedBox.PlaceholderText = "Tốc độ"
+speedBox.TextColor3 = Color3.new(1,1,1)
+speedBox.Font = Enum.Font.GothamBold
+speedBox.TextSize = 18
+Instance.new("UICorner", speedBox).CornerRadius = UDim.new(0,10)
+
+-- TextBox radius
+local radiusBox = Instance.new("TextBox", frame)
+radiusBox.Size = UDim2.new(0,210,0,40)
+radiusBox.Position = UDim2.new(0,20,0,270)
+radiusBox.BackgroundColor3 = Color3.fromRGB(40,40,40)
+radiusBox.Text = "15"
+radiusBox.PlaceholderText = "Khoảng cách"
+radiusBox.TextColor3 = Color3.new(1,1,1)
+radiusBox.Font = Enum.Font.GothamBold
+radiusBox.TextSize = 18
+Instance.new("UICorner", radiusBox).CornerRadius = UDim.new(0,10)
+
+-- HP GUI
+local hpGui = Instance.new("ScreenGui", CoreGui)
+local hpF = Instance.new("Frame", hpGui)
+hpF.Size = UDim2.new(0,200,0,60)
+hpF.Position = UDim2.new(0,10,0,10)
+hpF.BackgroundColor3 = Color3.new(0,0,0)
+hpF.BackgroundTransparency = 0.4
+hpF.Active = true
+hpF.Draggable = true
+Instance.new("UICorner", hpF).CornerRadius = UDim.new(0,10)
+Instance.new("UIStroke", hpF).Color = Color3.fromRGB(255,0,0)
+Instance.new("UIStroke", hpF).Thickness = 2
+local hpL = Instance.new("TextLabel", hpF)
+hpL.Size = UDim2.new(1,0,1,0)
+hpL.BackgroundTransparency = 1
+hpL.Text = "Máu: Tắt"
+hpL.TextColor3 = Color3.new(1,1,1)
+hpL.Font = Enum.Font.GothamBold
+hpL.TextSize = 20
+hpGui.Enabled = false
+
+-- Tìm NPC2
+local function getNPC()
+    for _,v in pairs(workspace:GetDescendants()) do
+        if v:IsA("Model") and v.Name=="NPC2" and v:FindFirstChild("Humanoid") and v:FindFirstChild("HumanoidRootPart") then
+            return v
+        end
+    end
+    return nil
+end
+
+--------------------------------------------------------------------
+-- ORBIT
+--------------------------------------------------------------------
+Run.Heartbeat:Connect(function(dt)
+    if not orbit then return end
+
+    local npc = getNPC()
+    if not npc then return end
+
+    local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
+    speed  = tonumber(speedBox.Text)  or 25
+    radius = tonumber(radiusBox.Text) or 15
+
+    angle = angle + dt * speed
+    local pos = npc.HumanoidRootPart.Position + Vector3.new(math.cos(angle)*radius, 8, math.sin(angle)*radius)
+
+    local ray = workspace:Raycast(pos, Vector3.new(0,-40,0))
+    local y = ray and ray.Position.Y+2.5 or pos.Y
+
+    hrp.CFrame = CFrame.new(Vector3.new(pos.X,y,pos.Z), npc.HumanoidRootPart.Position)
+
+    -- Auto attack
+    for _,t in pairs(plr.Character:GetChildren()) do
+        if t:IsA("Tool") then t:Activate() end
+    end
+end)
+
+--------------------------------------------------------------------
+-- AUTO NHẶT (THEO PROXIMITYPROMPT)
+--------------------------------------------------------------------
+Run.Heartbeat:Connect(function()
+    if not autopick then return end
+
+    pcall(function()
+        for _,v in ipairs(workspace:GetDescendants()) do
+            if v:IsA("ProximityPrompt") then
+                if (plr.Character.HumanoidRootPart.Position - v.Parent.Position).Magnitude < 20 then
+                    fireproximityprompt(v)
+                end
+            end
+        end
+    end)
+end)
+
+--------------------------------------------------------------------
+-- HP
+--------------------------------------------------------------------
+Run.Heartbeat:Connect(function()
+    if not hpbar then return end
+    local npc = getNPC()
+    if npc then
+        local h,m = npc.Humanoid.Health, npc.Humanoid.MaxHealth
+        hpL.Text = "Máu: "..math.floor(h).."/"..m
+    else
+        hpL.Text = "Máu: Không NPC2"
+    end
+end)
+
+--------------------------------------------------------------------
+-- BUTTONS
+--------------------------------------------------------------------
+orbitBtn.MouseButton1Click:Connect(function()
+    orbit = not orbit
+    orbitBtn.Text = orbit and "BẬT XOAY NPC2" or "TẮT XOAY NPC2"
+    orbitBtn.BackgroundColor3 = orbit and Color3.fromRGB(50,200,50) or Color3.fromRGB(200,50,50)
+end)
+
+pickupBtn.MouseButton1Click:Connect(function()
+	autopick = not autopick
+	if autopick then
+		pickupBtn.Text = "Tắt Auto Nhặt"
+		pickupBtn.BackgroundColor3 = Color3.fromRGB(200,80,120)
+	else
+		pickupBtn.Text = "Bật Auto Nhặt"
+		pickupBtn.BackgroundColor3 = Color3.fromRGB(80,200,120)
+		currentPrompt = nil
+	end
+end)
+
+hpBtn.MouseButton1Click:Connect(function()
+    hpbar = not hpbar
+    hpGui.Enabled = hpbar
+    hpBtn.Text = hpbar and "BẬT MÁU BOSS" or "TẮT MÁU BOSS"
+    hpBtn.BackgroundColor3 = hpbar and Color3.fromRGB(50,200,50) or Color3.fromRGB(150,50,50)
+end)
+
+game.StarterGui:SetCore("SendNotification",{
+    Title = "PHIÊN BẢN ĐỘC QUYỀN",
+    Text = "CHÚC CÁC BẠN LẤY ĐƯỢC ĐINH BA❤️!",
+    Duration = 7
+})
